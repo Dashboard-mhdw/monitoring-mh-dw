@@ -29,7 +29,7 @@ const CTX_TONE = {alert: "orange", over: "red", nobudget: "orange", h1: "blue", 
 export function reasonBtn(p) {
   const list = p.month ? reasons.inMonth(p.site, p.month) : reasons.onDate(p.site, p.date);
   const last = list[0];
-  const tip = last ? `${esc(p.cinema)}|${esc(shown("cat", last.category))}: ${esc(last.reason).slice(0, 120)}` : "";
+  const tip = last ? `${esc(p.cinema)}|${last.category ? esc(shown("cat", last.category)) + ": " : ""}${esc(last.reason).slice(0, 120)}` : "";
   return `<button type="button" class="rbtn${list.length ? " has" : ""}" data-reason="${esc(JSON.stringify(p))}"${tip ? ` data-tip="${tip}"` : ""} aria-label="${esc(t("reason.btnAria", {site: p.cinema}))}">${list.length ? ICON.note + list.length : "+ " + t("reason.btn")}</button>`;
 }
 
@@ -44,8 +44,8 @@ const storageLine = () => {
 function historyHtml(list, {showSite = false, readonly = false} = {}) {
   if (!list.length) return `<p class="muted" style="font-size:var(--t-subhead)">${t("reason.none")}</p>`;
   return `<ul class="rlist">${list.map(n => `<li>
-    <div class="rmeta"><b>${n.date ? dateShort(n.date) : "–"}</b>${showSite ? `<span>${esc(n.cinema)}</span>` : ""}${tag(esc(shown("ctx", n.context)), CTX_TONE[ctxKey(n.context)])}${tag(esc(shown("cat", n.category)))}${n.local ? tag(t("reason.unsynced"), "orange") : ""}
-      ${readonly ? "" : `<button type="button" class="rdel" data-del="${esc(n.id)}" aria-label="${esc(t("reason.delete"))}">${ICON.x}</button>`}</div>
+    <div class="rmeta"><b>${n.date ? dateShort(n.date) : "–"}</b>${showSite ? `<span>${esc(n.cinema)}</span>` : ""}${tag(esc(shown("ctx", n.context)), CTX_TONE[ctxKey(n.context)])}${n.category ? tag(esc(shown("cat", n.category))) : ""}${n.local ? tag(t("reason.unsynced"), "orange") : ""}
+      ${readonly || n.form ? "" : `<button type="button" class="rdel" data-del="${esc(n.id)}" aria-label="${esc(t("reason.delete"))}">${ICON.x}</button>`}</div>
     <p>${esc(n.reason).replace(/\n/g, "<br>")}</p>
     <span class="rby">${[n.source && esc(n.source), n.by && t("reason.byV", {v: esc(n.by)}), n.ts && t("reason.atV", {v: esc(new Date(n.ts).toLocaleString(locale(), {dateStyle: "medium", timeStyle: "short"}))})].filter(Boolean).join(" · ")}</span></li>`).join("")}</ul>`;
 }

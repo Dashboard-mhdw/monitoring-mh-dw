@@ -25,8 +25,30 @@ const fromRow = r => ({id: String(r.id), ts: String(r.timestamp || ""), site: St
   date: String(r.tanggal || "").slice(0, 10), context: r.konteks || "", category: r.kategori || "", reason: r.reason || "",
   source: r.sumber || "", by: r.dicatat_oleh || ""});
 
+// Reasons the CMs sent through the Google Form (sealed in secure/r, opened with the data). Read-only here:
+// they are reviewed in the dashboard and in the form's response Sheet, never edited from the dashboard.
+const FORM_SOURCE = "Google Form CM";
+let formMemo = {src: null, list: []};
+const formNotes = () => {
+  const src = store.formReasons;
+  if (formMemo.src !== src) formMemo = {src, list: src.map(r => ({id: "form-" + r.id, ts: r.ts || "", site: String(r.site), cinema: r.cinema || "",
+    date: r.date || "", context: "Productivity Alert", category: "", reason: r.reason || "", source: FORM_SOURCE, by: "", form: true}))};
+  return formMemo.list;
+};
 /** Notes the current password may see (region passwords: their own sites only). */
-const visible = () => { const c = scopeCodes(); return c ? LIST.filter(n => c.has(n.site)) : LIST; };
+const visible = () => { const all = LIST.concat(formNotes()), c = scopeCodes(); return c ? all.filter(n => c.has(n.site)) : all; };
+
+/** Google Form link for one alert row, with cinema + date filled in when the entry ids are configured (config.json → reasonForm). */
+export function formLink(cinema, iso) {
+  const f = CFG.reasonForm || {};
+  if (!f.url) return "";
+  const q = [];
+  if (f.entryCinema && cinema) q.push(`entry.${f.entryCinema}=${encodeURIComponent(cinema)}`);
+  if (f.entryDate && iso) q.push(`entry.${f.entryDate}=${iso}`);
+  return q.length ? `${f.url}${f.url.includes("?") ? "&" : "?"}usp=pp_url&${q.join("&")}` : f.url;
+}
+/** Alerts from this date on are expected to have a form reason (earlier ones predate the form). */
+export const formSince = () => (CFG.reasonForm && CFG.reasonForm.since) || "";
 
 export const reasons = {
   /** "loading" | "local" (no endpoint configured) | "sheet" (Google Sheet) | "offline" (endpoint unreachable) */
@@ -35,6 +57,8 @@ export const reasons = {
   get all() { return visible().slice().sort(newest); },
   get pendingCount() { return visible().filter(n => n.local).length; },
   get lastBy() { return lsGet(LS_BY, ""); },
+  /** The CM's Google Form answers for one alert (site + date), newest first. */
+  formOn: (code, iso) => formNotes().filter(n => n.site === String(code) && n.date === iso).sort(newest),
   forSite: code => visible().filter(n => n.site === String(code)).sort(newest),
   onDate: (code, iso) => visible().filter(n => n.site === String(code) && n.date === iso),
   inMonth: (code, key) => visible().filter(n => n.site === String(code) && (n.date || "").startsWith(key)),

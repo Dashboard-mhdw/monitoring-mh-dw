@@ -1,5 +1,14 @@
 {
  "_note": "notesEndpoint = Web app URL dari Apps Script catatan (lihat scripts/notes-apps-script.gs). Kosong = catatan hanya tersimpan di browser ini.",
  "notesEndpoint": "",
- "notesKey": "mhdw-notes-2026"
+ "notesKey": "mhdw-notes-2026",
+ "_noteReasonForm": "reasonForm: Google Form reason dari CM (tombol Fill in reason di email Productivity Alert). entryCinema/entryDate = angka entry.xxx dari link pre-filled form (kosong = link ke form biasa). since = tanggal alert pertama yang diminta reason-nya. sheetId = Sheet jawaban form (dibaca tugas terjadwal, lihat scripts/UPDATE.md).",
+ "reasonForm": {
+  "url": "https://docs.google.com/forms/d/e/1FAIpQLSfT6IfE9HDVXy77_mtq1ez5BFioPbVMmH0Tj7hnl2lqOtHMgg/viewform",
+  "entryCinema": "",
+  "entryDate": "",
+  "since": "2026-12-03",
+  "sheetId": "",
+  "sheetDateOrder": ""
+ }
 }

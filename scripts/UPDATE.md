@@ -24,6 +24,13 @@ Spreadsheet ID: `1U_tpeKDUh983e6Ez13_j-JRCyXUtNjFPnDoIm7AhOWk`
    `node scripts/build-budget.mjs raw/budget-sheet.json raw && node scripts/seal-budget.mjs raw/budget-*.json`
    (bulan budget dibaca dari judul kolom "Budget_Admits <Bulan>"; bulan lain yang sudah terkunci tidak berubah).
    Kalau langkah budget gagal, lanjutkan saja tanpa budget dan sebutkan errornya di laporan.
+6b. **Reason dari CM** (Google Form "MH DW - Reason from CM"). Lewati langkah ini kalau `config.json` → `reasonForm.sheetId` masih kosong.
+   Panggil Google Sheets `get_spreadsheet` dengan `spreadsheetId` = `reasonForm.sheetId`, `includeGridData: true`,
+   `fields: ["sheets.properties.title", "sheets.data.rowData.values.formattedValue", "sheets.data.rowData.values.effectiveValue"]`.
+   Simpan responsnya ke `raw/reasons-sheet.json` (kalau terbungkus `{"content": ...}`, simpan isi `content`-nya), lalu
+   `node scripts/seal-reasons.mjs raw/reasons-sheet.json` → `secure/r/<YYYY-MM>/…` + `secure/index.json` → `reasonMonths`.
+   Script membaca tab pertama, mencocokkan cinema lewat nomor depan namanya, dan membangun ulang semua bulan dari isi Sheet.
+   Kalau gagal, lanjutkan tanpa reason dan sebutkan errornya di laporan.
 7. Jalankan: `node scripts/report.js --check-change` → ringkasan H-1 (belum isi + Productivity Alert) dan baris terakhir `REMINDER: CHANGED|UNCHANGED`. Perintah ini juga memperbarui `secure/report-state.json` (hanya hash, tanpa nama site).
 8. Commit **hanya** folder `secure/` ke branch `main` dengan pesan `data: update <tanggal WIB>`, lalu push. `raw/` dan `data.json` sudah di-.gitignore.
 

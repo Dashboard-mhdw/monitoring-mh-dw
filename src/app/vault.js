@@ -45,7 +45,7 @@ async function open(privKey, sealed) {
 }
 
 /** Load every month (and every budget month) this entry may see.
- *  → {data: {generatedAt, source, months}, budget: {byMonth: {YYYY-MM: {...}}, admitsPL: {YYYY-MM: {code: admits}}} | null} */
+ *  → {data: {generatedAt, source, months, rmAccess, formReasons, formUnmatched}, budget: {byMonth: {YYYY-MM: {...}}, admitsPL: {YYYY-MM: {code: admits}}} | null} */
 export async function loadData(entry) {
   const idx = await getJson("secure/index.json");
   const priv = await crypto.subtle.importKey("jwk", entry.key, ECDH, false, ["deriveKey"]);
@@ -54,8 +54,11 @@ export async function loadData(entry) {
     try { into[k] = await open(priv, await getJson(`secure/${dir}/${k}/${s}.json`)); }
     catch (e) { console.warn(dir, k, e); }
   }));
-  const admitsByYear = {};
-  await Promise.all([grab(idx.months, "m", months), grab(idx.budgetMonths, "b", byMonth), grab(idx.admitsYears, "a", admitsByYear)]);
+  const admitsByYear = {}, reasonByMonth = {};
+  await Promise.all([grab(idx.months, "m", months), grab(idx.budgetMonths, "b", byMonth), grab(idx.admitsYears, "a", admitsByYear), grab(idx.reasonMonths, "r", reasonByMonth)]);
+  // Reasons from the CM Google Form (secure/r/<YYYY-MM>): one flat list, plus responses that matched no site (admin only)
+  const formReasons = Object.values(reasonByMonth).flatMap(r => (r && r.items) || []);
+  const formUnmatched = Object.values(reasonByMonth).flatMap(r => (r && r.unmatched) || []);
   if (!Object.keys(months).length) throw {code: "locked_stale", message: "no month could be opened"};
   // Admits budget from the P&L file (secure/a/<YYYY>): {YYYY-MM: {code: admits}}
   const admitsPL = {};
@@ -64,5 +67,5 @@ export async function loadData(entry) {
   // Admin only: region passwords for the RM emails (secure/p/all.json, sealed to the admin key)
   let rmAccess = null;
   if (entry.scope === "ALL") { try { rmAccess = (await open(priv, await getJson("secure/p/all.json"))).regions || null; } catch (e) { /* not set up */ } }
-  return {data: {generatedAt: idx.generatedAt, source: idx.source, months, rmAccess}, budget: anyB ? {byMonth, admitsPL} : null};
+  return {data: {generatedAt: idx.generatedAt, source: idx.source, months, rmAccess, formReasons, formUnmatched}, budget: anyB ? {byMonth, admitsPL} : null};
 }

@@ -7,6 +7,9 @@ import { alertsRange, store } from "../store.js";
 import { state } from "../state.js";
 import { mailHTML, mailText, dwTxt, mailSubject } from "./alert-mail.js";
 import { reasonBtn } from "./reasons.js";
+import { reasons, formLink, formSince } from "../reasons.js";
+
+const dayDiff = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 864e5);
 
 const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 /** Most recent Sunday up to yesterday, and the Friday before it. */
@@ -46,7 +49,21 @@ export default {
     const heavy = new Set(F.filter(r => r.warn >= 5).map(r => r.code)).size;
     const dwUsers = new Set(a.rows.filter(r => r.pkdw > 0).map(r => r.code)).size;
     const nSites = new Set(a.rows.map(r => r.code)).size;
-    const list = state.alertMode === "flagged" ? F : a.rows;
+    // Reason from the CM Google Form: expected for every flagged row from the form's start date on.
+    const withForm = !!formLink("", ""), since = formSince();
+    const expects = r => withForm && r.flag && (!since || r.date >= since);
+    const answer = r => reasons.formOn(r.code, r.date)[0];
+    const exp = F.filter(expects), done = exp.filter(answer), pending = exp.filter(r => !answer(r));
+    const mode = state.alertMode === "pending" && !withForm ? "flagged" : state.alertMode;
+    const list = mode === "flagged" ? F : mode === "pending" ? pending : a.rows;
+    const reasonCell = r => {
+      if (!(r.pkdw > 0)) return "";
+      const ans = r.flag ? answer(r) : null;
+      let status = "";
+      if (ans) status = `<span class="rcm" data-tip="${esc(r.cinema)}|${esc(ans.reason).slice(0, 300)}">${tag(t("alert.rDone"), "green")}<span class="rcm-text">${esc(ans.reason)}</span></span>`;
+      else if (expects(r)) { const wait = Math.max(0, dayDiff(r.date, TODAY) - 1); status = `<span class="rcm">${tag(wait ? t("alert.rWait", {n: wait}) : t("alert.rPending"), wait >= 2 ? "red" : "orange")}</span>`; }
+      return `<div class="rcm-cell">${status}${reasonBtn({site: r.code, cinema: r.cinema, date: r.date, context: "alert"})}</div>`;
+    };
     const M = a.multi;
     const T = store.targets;
     const caveats = [];
@@ -54,6 +71,8 @@ export default {
     if (a.noTarget.length) caveats.push([t("alert.noTarget", {n: a.noTarget.length}), t("alert.noTargetSub", {list: a.noTarget.map(r => esc(r.cinema)).join(", "), d: (T && T.defaultTarget) || 14})]);
     if (a.missingDates.length) caveats.push([t("alert.missingDates", {n: a.missingDates.length}), a.missingDates.map(d => dateShort(d)).join(", ")]);
     if (a.missingWindow.length) caveats.push([t("alert.window"), t("alert.windowSub", {list: a.missingWindow.join(", ")})]);
+    const unm = admin ? store.formUnmatched.filter(x => (x.date || x.ts.slice(0, 10)) >= from && (x.date || x.ts.slice(0, 10)) <= to) : [];
+    if (unm.length) caveats.push([t("alert.unmatched", {n: unm.length}), t("alert.unmatchedSub", {list: unm.map(x => `${esc(x.formCinema)} (${x.date ? dateShort(x.date) : "?"})`).join(", ")})]);
     const missAdm = F.filter(r => r.admitsMissing);
     if (missAdm.length) caveats.push([t("alert.admits", {n: missAdm.length}), t("alert.admitsSub", {list: missAdm.map(r => esc(r.cinema)).join(", ")})]);
 
@@ -65,10 +84,12 @@ export default {
         kpi({label: t("alert.flagged"), icon: ICON.warn, tint: "orange", tone: F.length ? "warn" : "good", value: M ? fSites : F.length, unit: t("alert.flaggedUnit", {n: dwUsers}), sub: M ? t("alert.flaggedSubRange", {n: F.length, d: a.dates.length}) : t("alert.flaggedSub", {n: nSites})}),
         kpi({label: t("alert.dwHours"), icon: ICON.person, value: fmt(dwSum), unit: "MH", sub: t("common.stationTraining", {s: fmt(F.reduce((s, r) => s + r.spkdw, 0)), tr: fmt(F.reduce((s, r) => s + r.tpkdw, 0))})}),
         kpi({label: t("alert.heavy"), icon: ICON.calendar, tint: "red", value: heavy, unit: t("unit.sites"), sub: M ? t("alert.heavyRange") : t("alert.window7", {from: dateShort(a.window[0]), to: dateShort(a.date)})}),
+        withForm ? kpi({label: t("alert.kReason"), icon: ICON.note, tint: "blue", tone: exp.length && !pending.length ? "good" : "", value: done.length, unit: "/ " + exp.length,
+          sub: exp.length ? (pending.length ? t("alert.kReasonSub", {n: pending.length}) : t("alert.kReasonAll")) : t("alert.kReasonNone")}) : "",
       ) + `
-      <div class="row">${segmented("amode", state.alertMode, [["flagged", t("alert.mFlagged", {n: F.length})], ["all", t("alert.mAll", {n: a.rows.length})]])}<span class="spacer"></span><button class="btn plain" id="copyText" type="button">${t("alert.copyWa")}</button></div>
+      <div class="row">${segmented("amode", mode, [["flagged", t("alert.mFlagged", {n: F.length})], ...(withForm ? [["pending", t("alert.mPending", {n: pending.length})]] : []), ["all", t("alert.mAll", {n: a.rows.length})]])}<span class="spacer"></span><button class="btn plain" id="copyText" type="button">${t("alert.copyWa")}</button></div>
       <div class="table-wrap"><table>
-        <thead><tr>${M ? `<th>${t("x.date")}</th>` : ""}<th>Region</th><th>Cinema</th><th class="r">${t("alert.colWarn")}</th><th class="r">Productivity</th><th class="r">Target</th><th class="r">${t("alert.colDw")}</th><th class="r">Admits</th><th class="r">Total MH</th><th>Status</th><th>Reason</th></tr></thead>
+        <thead><tr>${M ? `<th>${t("x.date")}</th>` : ""}<th>Region</th><th>Cinema</th><th class="r">${t("alert.colWarn")}</th><th class="r">Productivity</th><th class="r">Target</th><th class="r">${t("alert.colDw")}</th><th class="r">Admits</th><th class="r">Total MH</th><th>Status</th><th>${t("alert.colReason")}</th></tr></thead>
         <tbody>${list.map(r => `<tr class="click" data-site="${r.code}" data-month="${r.date.slice(0, 7)}" data-tip="${esc(r.cinema)}|${r.warn ? t("alert.tipWarn", {list: r.warnDates.map(d => d.slice(8) + "/" + d.slice(5, 7)).join(", ")}) : t("alert.tipNone")}">
           ${M ? `<td style="white-space:nowrap">${dateShort(r.date)}</td>` : ""}<td>${esc(r.region)}</td><td class="site"><b>${esc(r.cinema)}</b>${r.admitsMissing ? tag(t("alert.admitsEmpty"), "orange") : ""}</td>
           <td class="r">${r.warn ? tag(t("alert.warnN", {n: r.warn}), r.warn >= 5 ? "red" : "orange") : `<span class="muted">0</span>`}</td>
@@ -76,7 +97,7 @@ export default {
           <td class="r">${r.target}${r.hasTarget ? "" : "*"}</td><td class="r">${r.pkdw ? dwTxt(r) : `<span class="muted">0</span>`}</td>
           <td class="r">${r.admits == null ? "–" : fmt(r.admits)}</td><td class="r">${fmt(r.mh)}</td>
           <td>${r.flag ? tag("Flagged", "red") : r.pkdw > 0 ? tag(t("alert.onTarget"), "green") : `<span class="muted">${t("alert.noDw")}</span>`}</td>
-          <td>${r.pkdw > 0 ? reasonBtn({site: r.code, cinema: r.cinema, date: r.date, context: "alert"}) : ""}</td></tr>`).join("") || `<tr><td colspan="${M ? 11 : 10}" class="muted">${(M ? t("alert.noneFlaggedRange") : t("alert.noneFlagged"))}</td></tr>`}</tbody>
+          <td>${reasonCell(r)}</td></tr>`).join("") || `<tr><td colspan="${M ? 11 : 10}" class="muted">${mode === "pending" ? t("alert.nonePending") : (M ? t("alert.noneFlaggedRange") : t("alert.noneFlagged"))}</td></tr>`}</tbody>
       </table></div>
       <h2 class="section-head">${t("alert.preview")}</h2>
       <p class="foot" style="margin-top:-8px">${t("alert.previewNote")}</p>

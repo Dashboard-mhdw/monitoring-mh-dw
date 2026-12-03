@@ -53,6 +53,13 @@ Di kanan atas dashboard tertulis **"Data per …"**, yaitu waktu terakhir data d
 - **Setiap tanggal 1:** buka **PKDW 59 Site**, pilih bulan sebelumnya, lalu klik **Unduh Excel**.
 - Kalau sheet baru saja diisi dan ingin langsung terlihat, jalankan tugas terjadwal **"Update data Monitoring MH DW"** secara manual di halaman Scheduled tasks Claude (klik *Run now*), tunggu beberapa menit, lalu refresh.
 
+## Reason dari CM (Google Form)
+Email Productivity Alert punya kolom **Reason from CM** berisi tombol **Fill in reason** per baris. Tombol itu membuka Google Form "MH DW - Reason from CM"; nama cinema dan tanggal alert terisi otomatis kalau `entryCinema`/`entryDate` di `config.json` → `reasonForm` sudah diisi (angka `entry.xxx` dari *Get pre-filled link* di editor form). Kalau masih kosong, tombol membuka form biasa.
+Jawaban masuk ke Sheet jawaban form. Tugas terjadwal membacanya (`reasonForm.sheetId`, langkah 6b di `scripts/UPDATE.md`), menguncinya per region di `secure/r/`, lalu dashboard menampilkannya:
+- tabel Productivity Alert: kolom **Reason CM** (*Sudah isi* + isi alasan, atau *Belum isi · n hari*), filter **Belum isi reason**, dan kartu **Reason CM masuk**;
+- detail site dan menu **Catatan & Reason**: jawaban form ikut di riwayat dengan sumber "Google Form CM" (hanya baca, review/edit dilakukan di Sheet).
+Alert sebelum `reasonForm.since` tidak dihitung "belum isi". Jawaban yang cinema/tanggalnya tidak cocok dengan site muncul sebagai catatan di halaman Productivity Alert (login Admin).
+
 ## Catatan & Reason
 Setiap site yang ter-flag (Productivity Alert), over budget, tanpa budget, atau belum isi H-1 punya tombol **+ Reason**. Klik tombolnya, isi jawaban CM (tanggal, konteks, kategori, reason, sumber, nama pencatat), lalu **Simpan reason**. Semua catatan per site bisa dilihat kembali di tombol yang sama, di detail site, dan di menu **Catatan & Reason**. Menu itu juga menampilkan site yang belum punya reason, ringkasan per kategori, riwayat lengkap yang bisa difilter dan dicari, serta **Unduh Excel**.
 

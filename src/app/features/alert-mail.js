@@ -1,6 +1,7 @@
 // Productivity Alert email — always English (it goes to Regional Managers and cinemas).
 import { esc } from "../ui/dom.js";
 import { dateEN, f1, fInt } from "../format.js";
+import { formLink } from "../reasons.js";
 
 const EN_DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const EN_MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -25,12 +26,17 @@ export function mailHTML(a) {
   const th = 'style="background:#4a5785;color:#ffffff;padding:8px 10px;border:1px solid #9aa3c0;font-weight:bold;text-align:center"';
   const td = (v, al = "left", extra = "") => `<td style="padding:6px 10px;border:1px solid #c9cdd8;text-align:${al};${extra}">${v}</td>`;
   const warnC = "color:#d9622b;font-weight:bold";
-  const rows = a.flagged.map(r => `<tr>${a.multi ? td(dShortEN(r.date), "left", "white-space:nowrap") : ""}${td(esc(r.region))}${td(esc(r.cinema))}${td(r.warn + "x this week", "center", warnC)}${td(f1(r.prod), "center", warnC)}${td(r.target, "center")}${td(dwTxt(r), "center")}${td(fInt(r.admits), "right")}${td(fInt(r.mh), "right")}</tr>`).join("");
+  // "Fill in reason" opens the CM Google Form with this row's cinema + date filled in. A one-cell table carries the
+  // button colour, because Outlook desktop ignores padding and background on a bare link.
+  const withForm = !!formLink("", "");
+  const fillBtn = r => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 auto"><tr><td bgcolor="#4a5785" style="background:#4a5785;border-radius:4px;padding:5px 12px;white-space:nowrap"><a href="${esc(formLink(r.cinema, r.date))}" target="_blank" title="Reason for ${esc(r.cinema)}, ${dateEN(r.date)}" style="color:#ffffff;font-weight:bold;font-size:12px;text-decoration:none;font-family:Arial,Helvetica,sans-serif">Fill in reason</a></td></tr></table>`;
+  const rows = a.flagged.map(r => `<tr>${a.multi ? td(dShortEN(r.date), "left", "white-space:nowrap") : ""}${td(esc(r.region))}${td(esc(r.cinema))}${td(r.warn + "x this week", "center", warnC)}${td(f1(r.prod), "center", warnC)}${td(r.target, "center")}${td(dwTxt(r), "center")}${td(fInt(r.admits), "right")}${td(fInt(r.mh), "right")}${withForm ? td(fillBtn(r), "center", "padding:6px 8px") : ""}</tr>`).join("");
+  const ask = withForm ? `<table role="presentation" width="720" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;margin:0 0 14px;width:100%;max-width:720px"><tr><td style="border-left:4px solid #d9622b;background:#fdf3ec;padding:10px 14px;font-size:14px;color:#111;line-height:1.5;white-space:normal"><b>Cinema Managers:</b> please send the reason for each flagged day with the <b>Fill in reason</b> button in the last column. The cinema and date are already filled in, so only the reason is needed. The HO Operations team reviews every response.</td></tr></table>` : "";
   return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#111;line-height:1.5">
 <p>${greet(a)}</p>
 <p>The cinemas below used <b>daily-worker man-hours</b> on ${when(a)} while their <b>productivity fell short of target</b> (beyond the ±${a.tolerance} tolerance). Please review the daily-worker usage against the productivity outcome for these sites.</p>
-<table style="border-collapse:collapse;font-size:13px">
-<tr>${a.multi ? `<th ${th}>Date</th>` : ""}<th ${th}>Region</th><th ${th}>Cinema</th><th ${th}>Warnings<br>this week</th><th ${th}>Productivity</th><th ${th}>Target</th><th ${th}>Daily-worker hrs<br>(Station + Training)</th><th ${th}>Admits</th><th ${th}>Total MH</th></tr>
+${ask}<table style="border-collapse:collapse;font-size:13px">
+<tr>${a.multi ? `<th ${th}>Date</th>` : ""}<th ${th}>Region</th><th ${th}>Cinema</th><th ${th}>Warnings<br>this week</th><th ${th}>Productivity</th><th ${th}>Target</th><th ${th}>Daily-worker hrs<br>(Station + Training)</th><th ${th}>Admits</th><th ${th}>Total MH</th>${withForm ? `<th ${th}>Reason<br>from CM</th>` : ""}</tr>
 ${rows}
 </table>
 <p style="font-size:12px;color:#8a8f99">${foot(a)}</p>
@@ -38,8 +44,10 @@ ${rows}
 }
 
 export function mailText(a) {
-  const lines = a.flagged.map((r, i) => `${i + 1}. ${a.multi ? dShortEN(r.date) + " | " : ""}${r.region} | ${r.cinema} | ${r.warn}x this week | Prod ${f1(r.prod)} vs target ${r.target} | DW ${dwTxt(r)} hrs | Admits ${fInt(r.admits)} | Total MH ${fInt(r.mh)}`);
-  return `${greet(a)}\n\nThe cinemas below used daily-worker man-hours on ${whenTxt(a)} while their productivity fell short of target (beyond the ±${a.tolerance} tolerance). Please review the daily-worker usage against the productivity outcome for these sites.\n\n${lines.join("\n")}\n\n${foot(a).replace(/<\/?b>/g, "")}`;
+  const withForm = !!formLink("", "");
+  const lines = a.flagged.map((r, i) => `${i + 1}. ${a.multi ? dShortEN(r.date) + " | " : ""}${r.region} | ${r.cinema} | ${r.warn}x this week | Prod ${f1(r.prod)} vs target ${r.target} | DW ${dwTxt(r)} hrs | Admits ${fInt(r.admits)} | Total MH ${fInt(r.mh)}${withForm ? `\n   Fill in reason: ${formLink(r.cinema, r.date)}` : ""}`);
+  const ask = withForm ? "Cinema Managers: please send the reason for each flagged day through the \"Fill in reason\" link under your cinema. The cinema and date are already filled in, so only the reason is needed.\n\n" : "";
+  return `${greet(a)}\n\nThe cinemas below used daily-worker man-hours on ${whenTxt(a)} while their productivity fell short of target (beyond the ±${a.tolerance} tolerance). Please review the daily-worker usage against the productivity outcome for these sites.\n\n${ask}${lines.join("\n")}\n\n${foot(a).replace(/<\/?b>/g, "")}`;
 }
 
 /** Subject line, e.g. "Reminder: daily-worker usage vs productivity - 15 Oct 2026" or "... - 16-18 Oct 2026". */
