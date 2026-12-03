@@ -172,6 +172,47 @@ function regionCards(r, sel) {
     </button>`).join("")}</div>`;
 }
 
+/** End-of-month view (cut-off = last day of the month): national amount, per region, sites over the full-month budget.
+ *  Same layout as the FYI email, simplified: plain actual only (no "excl. bulk booking"). Amount = MH × each site's DW rate. */
+export function endMonthView(r, admin, reg) {
+  const rows = r.rows.filter(x => !reg || x.region === reg);
+  const sum = (l, f) => l.reduce((a, x) => a + (f(x) || 0), 0);
+  const bm = sum(rows, x => x.amountMonth), ac = sum(rows, x => x.amountActual), mhB = sum(rows, x => x.budgetMonth), left = bm - ac;
+  const over = rows.map(x => ({...x, overMh: x.actual - x.budgetMonth})).filter(x => x.overMh > 0.5)
+    .map(x => ({...x, overRp: x.overMh * (x.rate || 0)})).sort((a, b) => b.overRp - a.overRp || b.overMh - a.overMh);
+  const uCol = u => u > 1 ? "var(--red)" : u >= 0.9 ? "var(--orange)" : "var(--green)";
+  const uTxt = u => u > 1 ? "var(--red-text)" : u >= 0.9 ? "var(--orange-text)" : "var(--green-text)";
+  const bar = u => `<span class="usage"><span class="meter"><i style="width:${Math.min(100, u * 100)}%;background:${uCol(u)}"></i></span><b style="color:${uTxt(u)}">${fmt(u * 100)}%</b></span>`;
+  const rgl = s => esc(String(s || "–").replace(/^REGION/, "Region"));
+  const card = (l, v, s, col = "") => `<div><span>${l}</span><b${col ? ` style="color:${col}"` : ""}>${v}</b><small>${s}</small></div>`;
+  const u = bm ? ac / bm : 0;
+  const nat = `<div class="card ctl eom"><div class="card-head"><h2>${t("eom.national")}</h2></div><div class="ctl-grid">
+      ${card(t("eom.budget"), rp(bm), fmt(mhB) + " MH")}
+      ${card(t("eom.used"), rp(ac), t("eom.ofBudget", {p: fmt(u * 100)}), uTxt(u))}
+      ${card(t("eom.left"), rp(left), left < 0 ? t("eom.overBy", {v: rp(-left)}) : t("eom.leftSub"), left < 0 ? "var(--red-text)" : "var(--green-text)")}
+      ${card(t("eom.sitesOver"), fmt(over.length), t("eom.sitesOverSub", {v: rp(sum(over, x => x.overRp))}), over.length ? "var(--red-text)" : "")}
+    </div></div>`;
+  let regT = "";
+  if (admin && !reg) {
+    const g = new Map();
+    r.rows.forEach(x => { const k = x.region || "–"; if (!g.has(k)) g.set(k, {region: k, bm: 0, ac: 0, n: 0}); const o = g.get(k); o.bm += x.amountMonth || 0; o.ac += x.amountActual || 0; if (x.actual - x.budgetMonth > 0.5) o.n++; });
+    const list = [...g.values()].sort((a, b) => a.region.localeCompare(b.region, undefined, {numeric: true}));
+    regT = `<h2 class="section-head">${t("eom.perRegion")}</h2><div class="table-wrap"><table class="eomt">
+      <thead><tr><th>Region</th><th class="r">${t("eom.colBudget")}</th><th class="r">${t("eom.colUsed")}</th><th>${t("eom.colUsage")}</th><th class="r">${t("eom.colLeft")}</th><th class="r">${t("eom.colOver")}</th></tr></thead>
+      <tbody>${list.map(o => { const uu = o.bm ? o.ac / o.bm : (o.ac ? 2 : 0); return `<tr class="click" data-breg="${esc(o.region)}"><td><b>${rgl(o.region)}</b></td><td class="r">${rp(o.bm)}</td><td class="r"><b>${rp(o.ac)}</b></td><td>${bar(uu)}</td>
+        <td class="r" style="${o.bm - o.ac < 0 ? "color:var(--red-text)" : ""}">${rp(o.bm - o.ac)}</td><td class="r" style="${o.n ? "color:var(--red-text);font-weight:600" : ""}">${o.n || "–"}</td></tr>`; }).join("")}</tbody>
+      <tfoot><tr><td>${t("eom.national")}</td><td class="r">${rp(bm)}</td><td class="r">${rp(ac)}</td><td>${fmt(u * 100)}%</td><td class="r">${rp(left)}</td><td class="r">${over.length}</td></tr></tfoot></table></div>`;
+  }
+  const overT = `<h2 class="section-head">${t("eom.overTitle", {n: over.length})}${reg ? " · " + rgl(reg) + ` <button type="button" class="btn plain" data-breg="">${t("budget.allRegions")}</button>` : ""}</h2>` + (over.length ? `<div class="table-wrap"><table class="eomt">
+      <thead><tr>${admin && !reg ? "<th>Region</th>" : ""}<th>${t("col.site")}</th><th class="r">${t("eom.colBudgetMh")}</th><th class="r">${t("eom.colUsedMh")}</th><th class="r">${t("eom.colOverMh")}</th><th class="r">${t("eom.colOverRp")}</th></tr></thead>
+      <tbody>${over.map(x => `<tr class="click" data-bsite="${x.code}">${admin && !reg ? `<td class="muted">${rgl(x.region)}</td>` : ""}<td><b>${esc(x.cinema)}</b></td>
+        <td class="r">${x.budgetMonth ? fmt(x.budgetMonth) : `<span style="color:var(--orange-text)">${t("eom.noBudget")}</span>`}</td><td class="r"><b>${fmt(x.actual)}</b></td>
+        <td class="r" style="color:var(--red-text);font-weight:600">${signed(x.overMh)}</td><td class="r" style="color:var(--red-text)">${rp(x.overRp)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><td${admin && !reg ? ' colspan="2"' : ""}>${t("eom.totalSites", {n: over.length})}</td><td></td><td></td><td class="r">${signed(sum(over, x => x.overMh))}</td><td class="r">${rp(sum(over, x => x.overRp))}</td></tr></tfoot></table></div>`
+    : notice(t("eom.noneOver"), "", "ok"));
+  return nat + regT + overT + `<p class="foot">${t("eom.foot")}</p>`;
+}
+
 export default {
   id: "budget",
   render(c, app) {
@@ -209,8 +250,8 @@ export default {
           <div><span>${t("budget.ctlLeftCompany")}</span><b title="${rpFull(ctl.budgetAmount - T.amountActual)}">${rp(ctl.budgetAmount - T.amountActual)}</b></div>
         </div></div>` : "";
 
-    c.innerHTML = header(title, t("budget.sub", {month: monthName(key), date: dateLong(r.cut)}),
-        tools + btn(t("nav.calc"), {go: "calc", icon: ICON.calc}) + btn(t("budget.copy"), {id: "bvCopy", icon: ICON.copy}) + btn(t("common.downloadExcel"), {act: "budget-xlsx", filled: true, icon: ICON.down})) + `
+    const eom = r.cut === monthEnd(key);
+    const topLive = () => `
       <div class="card bhero">
         <div class="bh-top"><span class="bh-k">${t("budget.heroK", {m: monthOnly(key)})}</span>${tag(state0[1], state0[0] === "bad" ? "red" : state0[0] === "warn" ? "orange" : "green")}</div>
         <div class="bh-v"><b>${rp(T.amountActual)}</b><span>${t("budget.heroOf", {b: rp(T.amountMonth), p: fmt(T.amountMonth ? T.amountActual / T.amountMonth * 100 : 0)})}</span></div>
@@ -224,7 +265,10 @@ export default {
         kpi({label: t("budget.kProj"), icon: ICON.trend, tint: proj > T.amountMonth ? "red" : "blue", tone: proj > T.amountMonth ? "bad" : "", value: rp(proj), sub: proj > T.amountMonth ? t("budget.projOver", {v: rp(proj - T.amountMonth)}) : t("budget.projOk", {v: rp(T.amountMonth - proj)})}),
       ) + companyCard +
       (admin && regs.length > 1 ? `<div class="row"><h2 class="section-head" style="margin:0">${t("budget.byRegion")}</h2><span class="spacer"></span>${reg ? `<button type="button" class="btn plain" data-breg="">${t("budget.allRegions")}</button>` : ""}</div>${regionCards(r, reg)}` : "") + `
-      <div class="card chart"><div class="card-head"><h2>${t("budget.chartTitle")}</h2>${legend([["var(--label-3)", "Budget"], ["var(--blue)", "Actual"], ["var(--orange)", t("budget.legendOver")]])}</div>${groupedChart(periods, {aria: t("budget.chartTitle")})}</div>
+      <div class="card chart"><div class="card-head"><h2>${t("budget.chartTitle")}</h2>${legend([["var(--label-3)", "Budget"], ["var(--blue)", "Actual"], ["var(--orange)", t("budget.legendOver")]])}</div>${groupedChart(periods, {aria: t("budget.chartTitle")})}</div>`;
+    c.innerHTML = header(title, eom ? t("eom.sub", {month: monthName(key)}) : t("budget.sub", {month: monthName(key), date: dateLong(r.cut)}),
+        tools + btn(t("nav.calc"), {go: "calc", icon: ICON.calc}) + btn(t("budget.copy"), {id: "bvCopy", icon: ICON.copy}) + btn(t("common.downloadExcel"), {act: "budget-xlsx", filled: true, icon: ICON.down})) +
+      (eom ? endMonthView(r, admin, reg) : topLive()) + `
       <div class="row"><h2 class="section-head" style="margin:0">${t("budget.perSite")}${reg ? " · " + esc(reg.replace(/^REGION/, "Region")) : ""}</h2><span class="spacer"></span>${segmented("bf", flt, filters, "Filter")}</div>
       <div class="table-wrap"><table class="btable">
         <thead><tr><th>${t("col.site")}</th><th class="r">${t("budget.colBudgetM")}</th><th class="r">${t("budget.colUsed")}</th><th>${t("budget.colPace")}</th><th class="r">${t("budget.colAdmits")}</th><th class="r">${t("budget.colProd")}</th><th>Reason</th></tr></thead>

@@ -378,7 +378,8 @@ body.locked .navbar .compact-title{display:none}
 .bprog.big{height:14px;border-radius:7px} .bprog.big i{border-radius:7px}
 .bprog.sm{height:7px;width:110px;display:inline-block;vertical-align:middle}
 .ctl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s3)}
-.ctl-grid div{display:grid;gap:2px} .ctl-grid span{font-size:var(--t-footnote);color:var(--label-2)} .ctl-grid b{font-size:20px;font-variant-numeric:tabular-nums}
+.ctl-grid div{display:grid;gap:2px} .eom .ctl-grid b{font-size:26px} .ctl-grid small{font-size:var(--t-footnote);color:var(--label-2)}
+.eomt .usage .meter{width:140px} .eomt td,.eomt th{white-space:nowrap} .ctl-grid span{font-size:var(--t-footnote);color:var(--label-2)} .ctl-grid b{font-size:20px;font-variant-numeric:tabular-nums}
 .rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s3)}
 .rcard{all:unset;cursor:pointer;background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:var(--s4);display:grid;gap:8px;transition:box-shadow .15s}
 .rcard:hover{box-shadow:var(--shadow-pop,var(--shadow))} .rcard.on{outline:2px solid var(--blue)}
@@ -562,3 +563,5 @@ body.locked .navbar .compact-title{display:none}
 @media (max-width:700px){.cform{grid-template-columns:1fr}.cform-arrow{display:none}.cplan li{grid-template-columns:24px minmax(0,1fr) 28px}.cp-arrow,.cp-to{grid-column:2}.cp-del{grid-column:3;grid-row:1}}
 
 .login-mark img,.brand-icon img{display:block;object-fit:contain}
+.notice.ok{background:var(--green-tint)} .notice.ok b{color:var(--green-text)}
+@media (max-width:640px){.eom .ctl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eom .ctl-grid b{font-size:21px}.eomt .usage .meter{width:70px}}
