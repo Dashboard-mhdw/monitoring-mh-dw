@@ -1,7 +1,7 @@
 // "FYI" email to payroll control (Kak Cinthia), in rupiah, against the FULL-MONTH DW budget. Original layout, three tables:
 //   1. national amount · 2. per region · 3. sites over their monthly budget
-//   each with an extra "excl. bulk booking" figure (bulk booking DW outside the DW budget, Region 1 & 5 only).
-// Per-site and per-day breakdown goes to the Excel attachment (attachment()). Email only — the dashboard shows plain actual.
+// Plain actual only (bulk booking included, no "excl. bulk booking" split) — same figures as the dashboard's month-end view.
+// Per-site breakdown goes to the Excel attachment (attachment()).
 // Always English, en-US number format (Rp …M). Inline styles so it survives copy-paste into Outlook/Gmail.
 import { esc } from "../ui/dom.js";
 import { _dicts } from "../i18n.js";
@@ -12,7 +12,7 @@ const n0 = v => Math.round(v || 0).toLocaleString("en-US");
 const pct = v => Math.round((v || 0) * 100) + "%";
 const sgn = v => (v > 0 ? "+" : "") + Math.round(v * 100) + "%";
 const rpS = v => (v < 0 ? "−" : "") + "Rp " + (Math.abs(v) >= 1e9 ? (Math.abs(v) / 1e9).toLocaleString("en-US", {maximumFractionDigits: 2}) + "B"
-  : Math.abs(v) >= 1e5 ? (Math.abs(v) / 1e6).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "M" : n0(Math.abs(v)));
+  : Math.abs(v) >= 1e4 ? (Math.abs(v) / 1e6).toLocaleString("en-US", {minimumFractionDigits: 1, maximumFractionDigits: 1}) + "M" : n0(Math.abs(v)));
 const dS = iso => `${+iso.slice(8)} ${CAL.monthsShort[+iso.slice(5, 7) - 1]}`;
 const monthId = key => CAL.months[+key.slice(5, 7) - 1];
 const daysIn = key => { const [y, m] = key.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).getUTCDate(); };
@@ -23,10 +23,10 @@ const INK = "#1d1d1f", MUT = "#6e6e73", LINE = "#d2d2d7", BLU = "#0a84ff", ORG =
 const FONT = "font-family:Calibri,Arial,Helvetica,sans-serif";
 const XL = "Excl. bulk booking";
 
-/** All numbers (rupiah = MH × rate MH DW of each site). ex = bulk booking DW left out, per site (Region 1 & 5). */
+/** All numbers (rupiah = MH × rate MH DW of each site). Bulk booking is no longer split out: ex is always 0. */
 function pack(r) {
-  const rows = r.rows, bk = r.bulk;
-  const ex = new Map(); if (bk) bk.sites.forEach(x => ex.set(x.code, x));
+  const rows = r.rows;
+  const ex = new Map();
   const exMh = x => (ex.get(x.code) || {}).dw || 0, exRp = x => (ex.get(x.code) || {}).amount || 0;
   const site = rows.map(x => ({...x, bm: x.amountMonth || 0, ac: x.amountActual || 0, exMh: exMh(x), ex: exRp(x)}))
     .map(x => ({...x, acX: x.ac - x.ex, mhX: x.actual - x.exMh, overMh: x.actual - x.budgetMonth, overMhX: x.actual - x.exMh - x.budgetMonth}));
@@ -53,7 +53,7 @@ export function paragraph(r, P = pack(r), html = false) {
   let s = `FYI Kak, here is the DW man hour usage for ${M} up to ${D} against the full-month budget (${rpS(N.bm)}). `;
   s += `Total used is ${b(rpS(N.ac))} (${of(N.ac, N.bm)}), leaving ${rpS(N.bm - N.ac)}.`;
   if (N.ex > 0) s += ` Excluding Region 1 & 5 bulk bookings outside the DW budget (${n0(N.exMh)} MH, ${rpS(N.ex)}), usage is ${b(rpS(N.acX))} (${of(N.acX, N.bm)}), leaving ${rpS(N.bm - N.acX)}.`;
-  s += " The per-site breakdown is in the attached Excel.";
+  s += " Sites over budget are listed below; the per-site breakdown is in the attached Excel.";
   return s;
 }
 
@@ -93,7 +93,7 @@ ${X ? (o.ex ? `<td style="${td + R};font-weight:bold;color:${PUR}">${rpS(o.acX)}
 <p style="margin:0 0 16px">${paragraph(r, P, true)}</p>
 <!--jpg-->${h2(`1. National amount · ${M} up to ${D}`)}
 <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:880px;margin:0 0 6px"><tr>
-${kpi("DW budget " + M, rpS(N.bm), n0(N.mhB) + " MH")}${kpi("Total used", rpS(N.ac), `${pct(N.bm ? N.ac / N.bm : 0)} of budget`, N.ac > N.bm ? RED : INK)}${X ? kpi(XL + " R1 &amp; R5", rpS(N.acX), `${pct(N.bm ? N.acX / N.bm : 0)} · bulk booking −${rpS(N.ex)}`, PUR) : ""}${kpi("Budget remaining", rpS(left), X ? `excl. bulk booking: ${rpS(leftX)}` : `${n0(N.mhB - N.mhA)} MH`, left < 0 ? RED : GRN)}
+${kpi("DW budget " + M, rpS(N.bm), n0(N.mhB) + " MH")}${kpi("Total used", rpS(N.ac), `${pct(N.bm ? N.ac / N.bm : 0)} of budget`, N.ac > N.bm ? RED : INK)}${X ? kpi(XL + " R1 &amp; R5", rpS(N.acX), `${pct(N.bm ? N.acX / N.bm : 0)} · bulk booking −${rpS(N.ex)}`, PUR) : ""}${kpi("Budget remaining", rpS(left), X ? `excl. bulk booking: ${rpS(leftX)}` : `${n0(N.mhB - N.mhA)} MH`, left < 0 ? RED : GRN)}${X ? "" : kpi("Sites over budget", String(over.length), `excess ${rpS(over.reduce((a, x) => a + x.overMh * (x.rate || 0), 0))}`, over.length ? RED : INK)}
 </tr></table>
 ${h2("2. Amount used per region")}
 <table cellpadding="0" cellspacing="0" style="border-collapse:collapse;max-width:900px">
@@ -123,25 +123,16 @@ export function mailText(r) {
     "Per-site breakdown: attached Excel.", `Details: ${DASH}`, "", "Thank you.", "", "Best regards,", "Ivan"].join("\n");
 }
 
-/** Excel attachment: sheets as array-of-arrays + column widths. Clean: one title line, one header row, one total row. */
+/** Excel attachment: one clean sheet — one title line, one header row, one total row. */
 export function attachment(r) {
-  const P = pack(r), {N, site} = P, bk = r.bulk, M = monthId(r.month), D = dS(r.cut);
+  const P = pack(r), {N, site} = P, M = monthId(r.month), D = dS(r.cut);
   const rd = v => Math.round(v || 0), r1 = v => Math.round((v || 0) * 10) / 10;
   const regNo = x => parseInt(String(x.region).replace(/\D/g, ""), 10) || 99;
   const rows = site.slice().sort((a, b) => regNo(a) - regNo(b) || +a.code - +b.code);
-  const ket = x => { const b = bk && bk.sites.find(y => y.code === x.code);
-    return [!x.budgetMonth && x.actual ? "No DW budget" : x.overMh > 0.5 ? "Over budget" : "", b ? (b.type === "none" ? "bulk booking" : `bulk booking after budget ran out ${dS(b.from)}`) : ""].filter(Boolean).join(" · "); };
+  const ket = x => !x.budgetMonth && x.actual ? "No DW budget" : x.overMh > 0.5 ? "Over budget" : "";
   const s1 = [[`DW man hour usage ${M} up to ${D} vs full-month budget`], [],
-    ["Region", "Site", "Budget (MH)", "Total used (MH)", "Bulk booking (MH)", "Used excl. bulk (MH)", "Remaining excl. bulk (MH)", "Budget (Rp)", "Total used (Rp)", "Bulk booking (Rp)", "Used excl. bulk (Rp)", "Remaining excl. bulk (Rp)", "Note"],
-    ...rows.map(x => [regLabel(x.region), x.cinema, r1(x.budgetMonth), r1(x.actual), r1(x.exMh), r1(x.mhX), r1(x.budgetMonth - x.mhX), rd(x.bm), rd(x.ac), rd(x.ex), rd(x.acX), rd(x.bm - x.acX), ket(x)]),
-    ["TOTAL", `${rows.length} sites`, r1(N.mhB), r1(N.mhA), r1(N.exMh), r1(N.mhA - N.exMh), r1(N.mhB - N.mhA + N.exMh), rd(N.bm), rd(N.ac), rd(N.ex), rd(N.acX), rd(N.bm - N.acX), ""]];
-  const sheets = [{name: "Per Site", aoa: s1, cols: [11, 34, 12, 18, 17, 22, 19, 14, 18, 17, 22, 19, 40]}];
-  if (bk && bk.sites.length) {
-    const days = bk.sites.flatMap(x => x.use.map(d => ({x, d}))).sort((p, q) => regNo(p.x) - regNo(q.x) || +p.x.code - +q.x.code || p.d.iso.localeCompare(q.d.iso));
-    sheets.push({name: "Bulk Booking R1 & R5", cols: [11, 34, 24, 12, 16, 10, 14], aoa: [[`Region 1 & 5 bulk bookings outside the DW budget · ${M} up to ${D}`], [],
-      ["Region", "Site", "Condition", "Date", "Bulk booking admits", "DW MH", "Amount (Rp)"],
-      ...days.map(({x, d}) => [regLabel(x.region), x.cinema, x.type === "none" ? "No DW budget" : `Budget ran out ${dS(x.from)}`, d.iso, rd(d.admits), r1(d.dw), rd(d.dw * (x.amount / (x.dw || 1)))]),
-      ["TOTAL", `${bk.tot.sites} sites`, "", `${days.length} days`, rd(bk.tot.admits), r1(bk.tot.dw), rd(bk.tot.amount)]]});
-  }
-  return {sheets, filename: `DW_MH_${M}_to_${r.cut}_attachment.xlsx`};
+    ["Region", "Site", "Budget (MH)", "Used (MH)", "Remaining (MH)", "Budget (Rp)", "Used (Rp)", "Remaining (Rp)", "Note"],
+    ...rows.map(x => [regLabel(x.region), x.cinema, r1(x.budgetMonth), r1(x.actual), r1(x.budgetMonth - x.actual), rd(x.bm), rd(x.ac), rd(x.bm - x.ac), ket(x)]),
+    ["TOTAL", `${rows.length} sites`, r1(N.mhB), r1(N.mhA), r1(N.mhB - N.mhA), rd(N.bm), rd(N.ac), rd(N.bm - N.ac), ""]];
+  return {sheets: [{name: "Per Site", aoa: s1, cols: [11, 34, 12, 12, 15, 14, 14, 16, 16]}], filename: `DW_MH_${M}_to_${r.cut}_attachment.xlsx`};
 }

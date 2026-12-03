@@ -462,7 +462,7 @@ export default {
   "search.chipH1": "H-1 missing", "search.chipAlert": "Flagged",
   "search.monthSub": "Open in {v}", "search.dateH1": "Check H-1 entries for this date", "search.dateAlert": "Productivity Alert for this date",
   "search.dl.month": "PKDW per Site Excel", "search.dl.csv": "PKDW per Site CSV", "search.dl.alert": "Productivity Alert Excel",
-  "search.dl.budget": "Budget vs Actual Excel", "search.dl.mail": "Kak Cinthia email attachment Excel (per site & bulk booking)", "search.dl.trend": "Monthly Trend Excel", "search.dl.reasons": "Notes & Reasons Excel",
+  "search.dl.budget": "Budget vs Actual Excel", "search.dl.mail": "Kak Cinthia email attachment Excel (per site)", "search.dl.trend": "Monthly Trend Excel", "search.dl.reasons": "Notes & Reasons Excel",
   // Daily per site
   "nav.daily": "Daily per Site", "search.dl.daily": "Daily per Site Excel",
   "daily.sub": "{month} · per day up to {date}", "daily.show": "Show", "daily.showSub": "Tap to switch metrics on / off",
