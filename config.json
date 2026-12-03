@@ -2,13 +2,20 @@
  "_note": "notesEndpoint = Web app URL dari Apps Script catatan (lihat scripts/notes-apps-script.gs). Kosong = catatan hanya tersimpan di browser ini.",
  "notesEndpoint": "",
  "notesKey": "mhdw-notes-2026",
- "_noteReasonForm": "reasonForm: Google Form reason dari CM (tombol Fill in reason di email Productivity Alert). entryCinema/entryDate = angka entry.xxx dari link pre-filled form (kosong = link ke form biasa). since = tanggal alert pertama yang diminta reason-nya. sheetId = Sheet jawaban form (dibaca tugas terjadwal, lihat scripts/UPDATE.md).",
+ "_noteReasonForm": "reasonForm: Google Form reason dari CM (tombol Fill in reason di email Productivity Alert). entryCinema/entryDate = angka entry.xxx dari link pre-filled form (kosong = link ke form biasa). since = tanggal alert pertama yang diminta reason-nya. sheetId = Sheet jawaban form (dibaca tugas terjadwal, lihat scripts/UPDATE.md). cinemaOptions = nama pilihan di dropdown form yang berbeda dari nama site di dashboard (kode site -> teks pilihan). shortUrl + qrImage = link pendek dan QR code di bawah tabel email (buat ulang QR: scripts/make-qr.mjs).",
  "reasonForm": {
   "url": "https://docs.google.com/forms/d/e/1FAIpQLSfT6IfE9HDVXy77_mtq1ez5BFioPbVMmH0Tj7hnl2lqOtHMgg/viewform",
   "entryCinema": "",
   "entryDate": "",
   "since": "2026-12-03",
   "sheetId": "",
-  "sheetDateOrder": ""
+  "sheetDateOrder": "",
+  "shortUrl": "https://forms.gle/7oyanA6GAQSKvcW97",
+  "cinemaOptions": {
+   "70": "MALL GALERIA BANJARMASIN",
+   "71": "K SQUARE BATAM",
+   "72": "SORONG"
+  },
+  "qrImage": "https://dashboard-mhdw.github.io/monitoring-mh-dw/src/assets/qr-reason-form.png"
  }
 }

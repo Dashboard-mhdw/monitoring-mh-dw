@@ -55,6 +55,7 @@ Di kanan atas dashboard tertulis **"Data per …"**, yaitu waktu terakhir data d
 
 ## Reason dari CM (Google Form)
 Email Productivity Alert punya kolom **Reason from CM** berisi tombol **Fill in reason** per baris. Tombol itu membuka Google Form "MH DW - Reason from CM"; nama cinema dan tanggal alert terisi otomatis kalau `entryCinema`/`entryDate` di `config.json` → `reasonForm` sudah diisi (angka `entry.xxx` dari *Get pre-filled link* di editor form). Kalau masih kosong, tombol membuka form biasa.
+Di bawah tabel email ada **QR code** ke form yang sama (tidak terisi otomatis, CM memilih cinema dan tanggal sendiri) plus link pendeknya. Gambarnya `src/assets/qr-reason-form.png`, dibuat dari `reasonForm.shortUrl` dengan `scripts/make-qr.mjs`. Nama di dropdown form yang berbeda dari nama site dashboard dipetakan di `reasonForm.cinemaOptions` (saat ini 70, 71, 72).
 Jawaban masuk ke Sheet jawaban form. Tugas terjadwal membacanya (`reasonForm.sheetId`, langkah 6b di `scripts/UPDATE.md`), menguncinya per region di `secure/r/`, lalu dashboard menampilkannya:
 - tabel Productivity Alert: kolom **Reason CM** (*Sudah isi* + isi alasan, atau *Belum isi · n hari*), filter **Belum isi reason**, dan kartu **Reason CM masuk**;
 - detail site dan menu **Catatan & Reason**: jawaban form ikut di riwayat dengan sumber "Google Form CM" (hanya baca, review/edit dilakukan di Sheet).

@@ -61,7 +61,11 @@ const toDate = c => {
 };
 
 // ---- 3 · responses → items ----------------------------------------------------------------------
+// Dropdown texts that differ from the dashboard's site names (config.json → reasonForm.cinemaOptions: code → text)
+const optionCode = Object.fromEntries(Object.entries(cfg.cinemaOptions || {}).map(([c, txt]) => [String(txt).trim().toUpperCase(), c]));
 const codeOf = name => {
+  const alias = optionCode[String(name).trim().toUpperCase()];
+  if (alias && sites[alias]) return alias;
   const m = String(name).trim().match(/^(\d+)\s*-/);
   if (m && sites[m[1]]) return m[1];
   const n = String(name).trim().toUpperCase();

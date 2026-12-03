@@ -38,15 +38,18 @@ const formNotes = () => {
 /** Notes the current password may see (region passwords: their own sites only). */
 const visible = () => { const all = LIST.concat(formNotes()), c = scopeCodes(); return c ? all.filter(n => c.has(n.site)) : all; };
 
-/** Google Form link for one alert row, with cinema + date filled in when the entry ids are configured (config.json → reasonForm). */
-export function formLink(cinema, iso) {
+/** Google Form link for one alert row, with cinema + date filled in when the entry ids are configured (config.json → reasonForm).
+ *  code = site code; reasonForm.cinemaOptions maps it to the dropdown text when the form names the cinema differently. */
+export function formLink(cinema, iso, code) {
   const f = CFG.reasonForm || {};
   if (!f.url) return "";
-  const q = [];
-  if (f.entryCinema && cinema) q.push(`entry.${f.entryCinema}=${encodeURIComponent(cinema)}`);
+  const q = [], option = (code != null && f.cinemaOptions && f.cinemaOptions[String(code)]) || cinema;
+  if (f.entryCinema && option) q.push(`entry.${f.entryCinema}=${encodeURIComponent(option)}`);
   if (f.entryDate && iso) q.push(`entry.${f.entryDate}=${iso}`);
   return q.length ? `${f.url}${f.url.includes("?") ? "&" : "?"}usp=pp_url&${q.join("&")}` : f.url;
 }
+/** Short form link + hosted QR image for the email footer ({url, qr}; empty strings when not set). */
+export const formShare = () => { const f = CFG.reasonForm || {}; return {url: f.shortUrl || f.url || "", qr: f.qrImage || ""}; };
 /** Alerts from this date on are expected to have a form reason (earlier ones predate the form). */
 export const formSince = () => (CFG.reasonForm && CFG.reasonForm.since) || "";
 
