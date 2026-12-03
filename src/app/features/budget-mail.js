@@ -1,6 +1,6 @@
 // "FYI" email to payroll control (Kak Cinthia), in rupiah, against the FULL-MONTH DW budget. Original layout, three tables:
 //   1. national amount · 2. per region · 3. sites over their monthly budget
-// Plain actual only (bulk booking included, no "excl. bulk booking" split) — same figures as the dashboard's month-end view.
+// Plain actual only (bulk booking included, no "excl. bulk booking" split).
 // Per-site breakdown goes to the Excel attachment (attachment()).
 // Always English, en-US number format (Rp …M). Inline styles so it survives copy-paste into Outlook/Gmail.
 import { esc } from "../ui/dom.js";
