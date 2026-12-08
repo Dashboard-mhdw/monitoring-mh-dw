@@ -42,6 +42,7 @@
 .tag.green{background:var(--green-tint);color:var(--green-text)}
 .tag.red{background:var(--red-tint);color:var(--red-text)}
 .tag.orange{background:var(--orange-tint);color:var(--orange-text)}
+.tag.indigo{background:var(--indigo-tint);color:var(--indigo)}
 .delta{display:inline-flex;align-items:center;gap:3px;font-weight:600;font-size:var(--t-footnote);padding:1px 7px;border-radius:var(--r-small);background:var(--fill);color:var(--label-2)}
 .delta.up{background:var(--orange-tint);color:var(--orange-text)}
 .delta.down{background:var(--green-tint);color:var(--green-text)}
@@ -204,6 +205,9 @@ textarea{width:100%;min-height:170px;border:0;border-radius:var(--r-ctrl);backgr
 .mail-paper{background:#ffffff;color:#111111;border-radius:var(--r-card);box-shadow:var(--shadow);padding:var(--s6);overflow-x:auto}
 .mail-paper table{width:auto}
 .mail-paper th,.mail-paper td{white-space:nowrap;position:static;backdrop-filter:none}
+/* Productivity Alert e-mail: its own frame and background, cells wrap unless the template says otherwise */
+.mail-paper.flush{background:#f5f6f9;padding:0}
+.mail-paper.flush th,.mail-paper.flush td{white-space:normal}
 
 /* About page */
 dl.defs{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--s3) var(--s5);margin:0;font-size:var(--t-callout)}

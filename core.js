@@ -152,6 +152,7 @@
    *   Productivity = Admits / Total MH   (Total MH = PKWT + PKDW, incl. Back Up MOD)
    *   Warning day  = PKDW > 0  AND  Productivity < Target − tolerance   (empty Admits counts as 0)
    *   Flag (date D) = D is a warning day.   Warnings this week = warning days in the window ending on D.
+   *   Above target (date D) = Total MH > 0 AND Productivity > Target + tolerance; the top N by % above target = `high`.
    * Verified against DailyWorker_Productivity.xlsx (13 Oct 2026): 58/58 sites, flagged list identical.
    */
   function isoAdd(iso, n){ const [y,m,d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m-1, d+n)); return t.getUTCFullYear()+"-"+pad(t.getUTCMonth()+1)+"-"+pad(t.getUTCDate()); }
@@ -198,7 +199,14 @@
     const regionNo = r => { const m = /(\d+)/.exec(r); return m ? +m[1] : 99; };
     rows.sort((a,b) => regionNo(a.region) - regionNo(b.region) || a.cinema.localeCompare(b.cinema));
     const flagged = rows.filter(r => r.flag).sort((a,b) => regionNo(a.region) - regionNo(b.region) || a.prod - b.prod);   // lowest productivity first, like the reference e-mail
-    return {date:dateIso, window:windowIsos, tolerance:tol, rows, flagged,
+    // Above target: productivity far above target also hurts operations (too few people on the floor for the admits).
+    // Every site with prod > target + tolerance qualifies; the e-mail shows the top N (cfg.highTop, default 5) by % above target.
+    const highTop = cfg.highTop != null ? cfg.highTop : 5;
+    rows.forEach(r => { r.over = r.prod != null ? r.prod - r.target : null; r.overPct = r.prod != null && r.target ? r.prod / r.target - 1 : null;
+      r.aboveTarget = r.mh > 0 && r.prod != null && r.prod > r.target + tol && !r.excluded; });
+    const high = rows.filter(r => r.aboveTarget).sort((a,b) => b.overPct - a.overPct).slice(0, highTop);
+    high.forEach(r => { r.high = true; });
+    return {date:dateIso, window:windowIsos, tolerance:tol, highTop, rows, flagged, high,
       missingWindow: windowIsos.filter(iso => !dayFor(iso)), noTarget: rows.filter(r => !r.hasTarget)};
   }
 

@@ -86,7 +86,9 @@ function exportAlert() {
   const row = r => [...(a.multi ? [r.date] : []), r.region, r.cinema, r.warn, r.prod == null ? 0 : r.prod, r.target, r.pkdw, r.spkdw, r.tpkdw, r.admits || 0, r.mh, "", ""];
   const cols = [...(a.multi ? [11] : []), 12, 32, 13, 12, 8, 6, 12, 13, 9, 10, 8, 8];
   W.add("Flagged", [head, ...a.flagged.map(row)], cols);
-  W.add("All cinemas", [[...head, "Flag"], ...a.rows.map(r => [...row(r), r.flag])], [...cols, 7]);
+  const hiHead = [...D, "Rank", "REGION", "CinemaSite", "Productivity", "Target", "AbovePct", "Admits", "ManHours", "DW"];
+  W.add("Above target (top " + a.highTop + ")", [hiHead, ...a.high.map((r, i) => [...(a.multi ? [r.date] : []), i + 1, r.region, r.cinema, r.prod, r.target, Math.round(r.overPct * 1000) / 10, r.admits || 0, r.mh, r.pkdw])], [...(a.multi ? [11] : []), 6, 12, 32, 12, 8, 10, 9, 10, 6]);
+  W.add("All cinemas", [[...head, "Flag", "AboveTarget"], ...a.rows.map(r => [...row(r), r.flag, !!r.aboveTarget])], [...cols, 7, 12]);
   W.write(`DailyWorker_Productivity_${a.multi ? a.from + "_to_" + a.date : a.date}.xlsx`);
 }
 

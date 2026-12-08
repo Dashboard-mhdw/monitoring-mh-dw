@@ -215,6 +215,13 @@ export { isoOf };
 
 /** Productivity alerts over a date range (inclusive). Each row carries its own `date`.
  *  Flagged rows are grouped by region → cinema → date, so a site flagged on several days sits together. */
+/** Top n sites far above target: rows with aboveTarget, each site once (its highest day), ranked by % above target. */
+export function topAbove(rows, n) {
+  const best = new Map();
+  rows.forEach(r => { if (r.aboveTarget && (!best.has(r.code) || r.overPct > best.get(r.code).overPct)) best.set(r.code, r); });
+  return [...best.values()].sort((a, b) => b.overPct - a.overPct).slice(0, n);
+}
+
 export function alertsRange(from, to) {
   if (from > to) [from, to] = [to, from];
   const days = [], missing = [];
@@ -229,6 +236,9 @@ export function alertsRange(from, to) {
     multi: days.length > 1, from: days[0].date, date: last.date, dates: days.map(a => a.date), missingDates: missing,
     tolerance: last.tolerance, window: last.window,
     flagged: days.flatMap(a => a.flagged.map(tag(a))).sort(order),
+    // Top N above target over the range: each site once (its highest day), ranked by % above target.
+    high: topAbove(days.flatMap(a => a.rows.map(tag(a))), last.highTop),
+    highTop: last.highTop,
     rows: days.flatMap(a => a.rows.map(tag(a))).sort(order),
     noTarget: uniq(days.flatMap(a => a.noTarget)),
     missingWindow: [...new Set(days.flatMap(a => a.missingWindow))],

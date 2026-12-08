@@ -71,7 +71,9 @@ export default {
   // Alert
 
   "alert.noDate": "Tanggal ini belum ada di data", "alert.noDateSub": "Pilih tanggal lain, atau tunggu update data berikutnya.",
-  "alert.sub": "site yang memakai DW tapi productivity < target − {tol}",
+  "alert.sub": "site yang memakai DW tapi productivity < target − {tol}, plus top produktivitas > target + {tol}",
+  "alert.kHigh": "Di atas target (top {n})", "alert.kHighSub": "tertinggi: {list}", "alert.kHighNone": "tidak ada site > target + {tol}",
+  "alert.mHigh": "Di atas target ({n})", "alert.tooHigh": "Terlalu tinggi", "alert.noneHigh": "Tidak ada site dengan productivity jauh di atas target.",
   "alert.copyMail": "Salin email", "alert.copyWa": "Salin versi teks (WhatsApp)",
   "alert.noTargets": "targets.json tidak terbaca", "alert.noTargetsSub": "Semua site sementara memakai target 14.",
   "alert.noTarget": "{n} site belum punya target", "alert.noTargetSub": "{list}: sementara memakai target {d} dan tanpa region. Tambahkan di targets.json.",
@@ -91,8 +93,8 @@ export default {
   "alert.admitsEmpty": "Admits kosong", "alert.warnN": "{n}× minggu ini",
   "alert.onTarget": "Sesuai target", "alert.noDw": "Tanpa DW", "alert.noneFlagged": "Tidak ada site yang ter-flag di tanggal ini.",
   "alert.preview": "Pratinjau email", "alert.previewNote": "Email selalu dalam bahasa Inggris karena dikirim ke Regional Manager dan cinema.",
-  "alert.nothing": "Tidak ada site ter-flag", "alert.mailCopied": "Email disalin. Tempel di Outlook/Gmail.",
-  "alert.foot": "Aturan: Productivity = Admits ÷ Total MH (semua format digabung per site). Site ter-flag kalau di tanggal itu memakai DW <b>dan</b> productivity &lt; target − {tol}. Warning minggu ini = jumlah hari seperti itu dalam minggu fiskal berjalan (Rabu–Selasa) s.d. tanggal ini. Target dan region dari targets.json.",
+  "alert.nothing": "Tidak ada site di bawah atau jauh di atas target", "alert.mailCopied": "Email disalin. Tempel di Outlook/Gmail.",
+  "alert.foot": "Aturan: Productivity = Admits ÷ Total MH (semua format digabung per site). Site ter-flag kalau di tanggal itu memakai DW <b>dan</b> productivity &lt; target − {tol}. Warning minggu ini = jumlah hari seperti itu dalam minggu fiskal berjalan (Rabu–Selasa) s.d. tanggal ini. Site <b>di atas target</b> = productivity &gt; target + {tol} (staf terlalu sedikit untuk jumlah admits); yang ditampilkan dan dikirim di email hanya top 5 dengan % di atas target tertinggi. Target dan region dari targets.json.",
 
   // Sites
   

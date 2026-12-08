@@ -1,9 +1,9 @@
-// Productivity Alert — sites that used DW while productivity < target − tolerance.
+// Productivity Alert — sites that used DW while productivity < target − tolerance, plus the top N far above target + tolerance.
 import { t } from "../i18n.js";
 import { fmt, dateLong, dateShort, dateEN, f1, TODAY, YESTERDAY } from "../format.js";
 import { esc, ICON, on, hud, copyRich, copyText } from "../ui/dom.js";
 import { header, kpi, kpis, notice, notes, segmented, btn, tag } from "../ui/components.js";
-import { alertsRange, store } from "../store.js";
+import { alertsRange, store, topAbove } from "../store.js";
 import { state } from "../state.js";
 import { mailHTML, mailText, dwTxt, mailSubject } from "./alert-mail.js";
 import { reasonBtn } from "./reasons.js";
@@ -40,10 +40,12 @@ export default {
     if (!a) { c.innerHTML = header(title, rangeLabel, tools) + `<div class="row">${presets}</div>` + notice(t("alert.noDate"), t("alert.noDateSub")); wireDate(); return; }
 
     // Email per region (admin only): the preview and copy buttons follow the chosen region.
-    const regs = [...new Set(a.flagged.map(r => r.region))].sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
+    const regs = [...new Set([...a.flagged, ...a.high].map(r => r.region))].sort((x, y) => x.localeCompare(y, undefined, {numeric: true}));
     const admin = store.access && store.access.scope === "ALL";
     const mReg = admin && regs.includes(state.alertMailRegion) ? state.alertMailRegion : "";
-    const am = mReg ? {...a, flagged: a.flagged.filter(r => r.region === mReg), region: mReg} : a;
+    const am = mReg ? {...a, flagged: a.flagged.filter(r => r.region === mReg), high: topAbove(a.rows.filter(r => r.region === mReg), a.highTop), region: mReg} : a;
+    const hiKey = r => r.code + "|" + r.date, hiSet = new Set(a.high.map(hiKey)), isHigh = r => hiSet.has(hiKey(r));
+    const mailEmpty = !am.flagged.length && !am.high.length;
     const F = a.flagged, dwSum = F.reduce((s, r) => s + r.pkdw, 0);
     const fSites = new Set(F.map(r => r.code)).size;
     const heavy = new Set(F.filter(r => r.warn >= 5).map(r => r.code)).size;
@@ -55,7 +57,7 @@ export default {
     const answer = r => reasons.formOn(r.code, r.date)[0];
     const exp = F.filter(expects), done = exp.filter(answer), pending = exp.filter(r => !answer(r));
     const mode = state.alertMode === "pending" && !withForm ? "flagged" : state.alertMode;
-    const list = mode === "flagged" ? F : mode === "pending" ? pending : a.rows;
+    const list = mode === "flagged" ? F : mode === "pending" ? pending : mode === "high" ? a.high : a.rows;
     const reasonCell = r => {
       if (!(r.pkdw > 0)) return "";
       const ans = r.flag ? answer(r) : null;
@@ -83,33 +85,35 @@ export default {
       kpis(
         kpi({label: t("alert.flagged"), icon: ICON.warn, tint: "orange", tone: F.length ? "warn" : "good", value: M ? fSites : F.length, unit: t("alert.flaggedUnit", {n: dwUsers}), sub: M ? t("alert.flaggedSubRange", {n: F.length, d: a.dates.length}) : t("alert.flaggedSub", {n: nSites})}),
         kpi({label: t("alert.dwHours"), icon: ICON.person, value: fmt(dwSum), unit: "MH", sub: t("common.stationTraining", {s: fmt(F.reduce((s, r) => s + r.spkdw, 0)), tr: fmt(F.reduce((s, r) => s + r.tpkdw, 0))})}),
+        kpi({label: t("alert.kHigh", {n: a.highTop}), icon: ICON.warn, tint: "indigo", value: a.high.length, unit: t("unit.sites"),
+          sub: a.high.length ? t("alert.kHighSub", {list: esc(a.high.slice(0, 2).map(r => r.cinema.replace(/^\d+-/, "")).join(", ")) + (a.high.length > 2 ? "…" : "")}) : t("alert.kHighNone", {tol: a.tolerance})}),
         kpi({label: t("alert.heavy"), icon: ICON.calendar, tint: "red", value: heavy, unit: t("unit.sites"), sub: M ? t("alert.heavyRange") : t("alert.window7", {from: dateShort(a.window[0]), to: dateShort(a.date)})}),
         withForm ? kpi({label: t("alert.kReason"), icon: ICON.note, tint: "blue", tone: exp.length && !pending.length ? "good" : "", value: done.length, unit: "/ " + exp.length,
           sub: exp.length ? (pending.length ? t("alert.kReasonSub", {n: pending.length}) : t("alert.kReasonAll")) : t("alert.kReasonNone")}) : "",
       ) + `
-      <div class="row">${segmented("amode", mode, [["flagged", t("alert.mFlagged", {n: F.length})], ...(withForm ? [["pending", t("alert.mPending", {n: pending.length})]] : []), ["all", t("alert.mAll", {n: a.rows.length})]])}<span class="spacer"></span><button class="btn plain" id="copyText" type="button">${t("alert.copyWa")}</button></div>
+      <div class="row">${segmented("amode", mode, [["flagged", t("alert.mFlagged", {n: F.length})], ["high", t("alert.mHigh", {n: a.high.length})], ...(withForm ? [["pending", t("alert.mPending", {n: pending.length})]] : []), ["all", t("alert.mAll", {n: a.rows.length})]])}<span class="spacer"></span><button class="btn plain" id="copyText" type="button">${t("alert.copyWa")}</button></div>
       <div class="table-wrap"><table>
         <thead><tr>${M ? `<th>${t("x.date")}</th>` : ""}<th>Region</th><th>Cinema</th><th class="r">${t("alert.colWarn")}</th><th class="r">Productivity</th><th class="r">Target</th><th class="r">${t("alert.colDw")}</th><th class="r">Admits</th><th class="r">Total MH</th><th>Status</th><th>${t("alert.colReason")}</th></tr></thead>
         <tbody>${list.map(r => `<tr class="click" data-site="${r.code}" data-month="${r.date.slice(0, 7)}" data-tip="${esc(r.cinema)}|${r.warn ? t("alert.tipWarn", {list: r.warnDates.map(d => d.slice(8) + "/" + d.slice(5, 7)).join(", ")}) : t("alert.tipNone")}">
           ${M ? `<td style="white-space:nowrap">${dateShort(r.date)}</td>` : ""}<td>${esc(r.region)}</td><td class="site"><b>${esc(r.cinema)}</b>${r.admitsMissing ? tag(t("alert.admitsEmpty"), "orange") : ""}</td>
           <td class="r">${r.warn ? tag(t("alert.warnN", {n: r.warn}), r.warn >= 5 ? "red" : "orange") : `<span class="muted">0</span>`}</td>
-          <td class="r" style="${r.prod != null && r.prod < r.target - a.tolerance ? "color:var(--orange-text);font-weight:600" : ""}">${f1(r.prod)}</td>
+          <td class="r" style="${r.prod != null && r.prod < r.target - a.tolerance ? "color:var(--orange-text);font-weight:600" : r.aboveTarget ? "color:var(--indigo);font-weight:600" : ""}">${f1(r.prod)}${r.aboveTarget && r.overPct != null ? ` <span class="muted" style="font-weight:400">(+${Math.round(r.overPct * 100)}%)</span>` : ""}</td>
           <td class="r">${r.target}${r.hasTarget ? "" : "*"}</td><td class="r">${r.pkdw ? dwTxt(r) : `<span class="muted">0</span>`}</td>
           <td class="r">${r.admits == null ? "–" : fmt(r.admits)}</td><td class="r">${fmt(r.mh)}</td>
-          <td>${r.flag ? tag("Flagged", "red") : r.pkdw > 0 ? tag(t("alert.onTarget"), "green") : `<span class="muted">${t("alert.noDw")}</span>`}</td>
-          <td>${reasonCell(r)}</td></tr>`).join("") || `<tr><td colspan="${M ? 11 : 10}" class="muted">${mode === "pending" ? t("alert.nonePending") : (M ? t("alert.noneFlaggedRange") : t("alert.noneFlagged"))}</td></tr>`}</tbody>
+          <td>${r.flag ? tag("Flagged", "red") : isHigh(r) ? tag(t("alert.tooHigh"), "indigo") : r.pkdw > 0 ? tag(t("alert.onTarget"), "green") : `<span class="muted">${t("alert.noDw")}</span>`}</td>
+          <td>${reasonCell(r)}</td></tr>`).join("") || `<tr><td colspan="${M ? 11 : 10}" class="muted">${mode === "pending" ? t("alert.nonePending") : mode === "high" ? t("alert.noneHigh") : (M ? t("alert.noneFlaggedRange") : t("alert.noneFlagged"))}</td></tr>`}</tbody>
       </table></div>
       <h2 class="section-head">${t("alert.preview")}</h2>
       <p class="foot" style="margin-top:-8px">${t("alert.previewNote")}</p>
       ${admin && regs.length > 1 ? `<div class="row">${segmented("amreg", mReg, [["", t("alert.mailAll")], ...regs.map(g => [g, g.replace(/^REGION/, "Region")])], t("alert.mailFor"))}</div>` : ""}
       <div class="row" style="margin-top:-4px"><span style="font-size:var(--t-subhead)"><span class="muted">Subject:</span> <b id="alSubj">${esc(mailSubject(am))}</b></span><span class="spacer"></span>${btn(t("alert.copySubject"), {id: "copySubj", icon: ICON.copy})}</div>
-      <div class="mail-paper">${am.flagged.length ? mailHTML(am) : `<p style="font-family:Arial;color:#555">No cinemas need a reminder for ${M ? dateEN(a.from) + " to " + dateEN(a.date) : dateEN(a.date)}.</p>`}</div>
+      <div class="mail-paper${mailEmpty ? "" : " flush"}">${!mailEmpty ? mailHTML(am) : `<p style="font-family:Arial;color:#555">No cinemas need a reminder for ${M ? dateEN(a.from) + " to " + dateEN(a.date) : dateEN(a.date)}.</p>`}</div>
       <p class="foot">${t("alert.foot", {tol: a.tolerance})}</p>`;
 
     wireDate();
     on(c, "[data-amode]", "click", b => { state.alertMode = b.dataset.amode; app.rerender(); });
     on(c, "[data-amreg]", "click", b => { state.alertMailRegion = b.dataset.amreg; app.rerender(); });
-    on(c, "#copyMail", "click", () => { if (!am.flagged.length) { hud(t("alert.nothing")); return; } copyRich(mailHTML(am), mailText(am), t("alert.mailCopied")); });
+    on(c, "#copyMail", "click", () => { if (mailEmpty) { hud(t("alert.nothing")); return; } copyRich(mailHTML(am), mailText(am), t("alert.mailCopied")); });
     on(c, "#copySubj", "click", () => copyText(mailSubject(am), t("alert.subjectCopied")));
     on(c, "#copyText", "click", () => copyText(mailText(am), t("toast.textCopied")));
   },

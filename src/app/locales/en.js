@@ -71,7 +71,9 @@ export default {
   // Alert
 
   "alert.noDate": "This date isn't in the data yet", "alert.noDateSub": "Pick another date, or wait for the next data update.",
-  "alert.sub": "sites that used DW while productivity < target − {tol}",
+  "alert.sub": "sites that used DW while productivity < target − {tol}, plus the top sites > target + {tol}",
+  "alert.kHigh": "Above target (top {n})", "alert.kHighSub": "highest: {list}", "alert.kHighNone": "no site > target + {tol}",
+  "alert.mHigh": "Above target ({n})", "alert.tooHigh": "Too high", "alert.noneHigh": "No site is far above target.",
   "alert.copyMail": "Copy email", "alert.copyWa": "Copy plain text (WhatsApp)",
   "alert.noTargets": "Couldn't read targets.json", "alert.noTargetsSub": "All sites are using a target of 14 for now.",
   "alert.noTarget": "{n} sites have no target", "alert.noTargetSub": "{list}: using target {d} and no region for now. Add them to targets.json.",
@@ -91,8 +93,8 @@ export default {
   "alert.admitsEmpty": "Admits empty", "alert.warnN": "{n}× this week",
   "alert.onTarget": "On target", "alert.noDw": "No DW", "alert.noneFlagged": "No sites flagged on this date.",
   "alert.preview": "Email preview", "alert.previewNote": "The email is always in English because it goes to Regional Managers and cinemas.",
-  "alert.nothing": "No flagged sites", "alert.mailCopied": "Email copied. Paste it into Outlook/Gmail.",
-  "alert.foot": "Rule: Productivity = Admits ÷ Total MH (all formats combined per site). A site is flagged when it used DW on that date <b>and</b> productivity &lt; target − {tol}. Warnings this week = number of such days in the running fiscal week (Wednesday–Tuesday) up to this date. Targets and regions come from targets.json.",
+  "alert.nothing": "No sites below or far above target", "alert.mailCopied": "Email copied. Paste it into Outlook/Gmail.",
+  "alert.foot": "Rule: Productivity = Admits ÷ Total MH (all formats combined per site). A site is flagged when it used DW on that date <b>and</b> productivity &lt; target − {tol}. Warnings this week = number of such days in the running fiscal week (Wednesday–Tuesday) up to this date. A site is <b>above target</b> when productivity &gt; target + {tol} (too few people for the admits); only the top 5 by % above target are shown and e-mailed. Targets and regions come from targets.json.",
 
   // Sites
   

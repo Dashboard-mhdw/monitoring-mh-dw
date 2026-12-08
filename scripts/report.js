@@ -12,7 +12,7 @@ let budget = null; try{ budget = require(process.env.MHDW_BUDGET || path.join(__
 const nowJkt = new Date(Date.now() + 7*3600e3).toISOString().slice(0,10);
 const args = process.argv.slice(2), CHECK = args.includes("--check-change");
 const date = args.find(x => /^\d{4}-\d{2}-\d{2}$/.test(x)) || C.isoAdd(nowJkt, -1);
-let missList = [], flagList = [];
+let missList = [], flagList = [], highList = [];
 const cache = {}; const getMonth = k => data.months[k] ? (cache[k] = cache[k] || C.unpack(data.months[k])) : null;
 const m = getMonth(date.slice(0,7));
 const out = [];
@@ -32,6 +32,9 @@ if(a){
   flagList = a.flagged.map(r => r.cinema).sort();
   out.push(`Productivity Alert ${date}: ${a.flagged.length} site`);
   a.flagged.forEach(r => out.push(`- ${r.region} ${r.cinema}: ${r.warn}x minggu ini, prod ${(Math.round(r.prod*10)/10).toFixed(1)} vs target ${r.target}, DW ${r.pkdw} jam`));
+  highList = a.high.map(r => r.cinema);
+  out.push(`Di atas target (top ${a.highTop}) ${date}: ${a.high.length} site`);
+  a.high.forEach((r, i) => out.push(`${i+1}. ${r.region} ${r.cinema}: prod ${(Math.round(r.prod*10)/10).toFixed(1)} vs target ${r.target} (+${Math.round(r.overPct*100)}%), DW ${r.pkdw} jam`));
 }
 if(m && budget){
   m.key = date.slice(0,7);
@@ -46,7 +49,7 @@ if(m && budget){
 if(CHECK){
   const fs = require("fs"), crypto = require("crypto");
   const file = path.join(__dirname, "..", "secure", "report-state.json");
-  const sig = crypto.createHash("sha256").update(JSON.stringify({date, flagList, missList})).digest("hex");
+  const sig = crypto.createHash("sha256").update(JSON.stringify({date, flagList, missList, highList})).digest("hex");
   let prev = null; try{ prev = JSON.parse(fs.readFileSync(file, "utf8")).sig; }catch(e){}
   out.push(`REMINDER: ${prev === sig ? "UNCHANGED" : "CHANGED"}`);
   fs.mkdirSync(path.dirname(file), {recursive: true});
