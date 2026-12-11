@@ -18,6 +18,9 @@ export { dShortEN };
 
 const dwTxt = r => `${fInt(r.pkdw)} (${fInt(r.spkdw)} + ${fInt(r.tpkdw)}${r.kpkdw ? " + " + fInt(r.kpkdw) + " kiosk" : ""})`;
 export { dwTxt };
+// Flagged rows whose DW hours include Training PKDW keep their flag, but carry this note.
+const trainNote = r => !(r.tpkdw > 0) ? "" : r.tpkdw >= r.pkdw ? "all DW hours are Training PKDW" : `incl. ${fInt(r.tpkdw)} hrs Training PKDW`;
+export { trainNote };
 
 const pct = v => (v >= 0 ? "+" : "") + Math.round(v * 100) + "%";
 const gap = r => (r.over >= 0 ? "+" : "−") + f1(Math.abs(r.over));
@@ -59,7 +62,7 @@ export function mailHTML(a) {
   const fillBtn = r => `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;margin:0 auto"><tr><td bgcolor="${C.navy}" style="background:${C.navy};border-radius:4px;padding:5px 11px;white-space:nowrap"><a href="${esc(formLink(r.cinema, r.date, r.code))}" target="_blank" title="Reason for ${esc(r.cinema)}, ${dateEN(r.date)}" style="color:#ffffff;font-weight:bold;font-size:12px;text-decoration:none;${FONT}">Fill in reason</a></td></tr></table>`;
   const dateCell = r => a.multi ? td(dShortEN(r.date), "left", "white-space:nowrap") : "";
 
-  const lowRows = L.map(r => `<tr>${dateCell(r)}${td(esc(regionName(r.region)), "left", "white-space:nowrap")}${td(`<b>${esc(r.cinema)}</b>`)}
+  const lowRows = L.map(r => `<tr>${dateCell(r)}${td(esc(regionName(r.region)), "left", "white-space:nowrap")}${td(`<b>${esc(r.cinema)}</b>${trainNote(r) ? `<br><span style="display:inline-block;margin-top:3px;background:${C.highBg};color:${C.high};font-size:11px;font-weight:bold;padding:1px 7px;border-radius:9px">Note: ${trainNote(r)}</span>` : ""}`)}
 ${td(pill(r.warn + "× this week", r.warn >= 5 ? "#b91c1c" : C.low, r.warn >= 5 ? "#fde8e8" : C.lowBg), "center")}
 ${td(`<b style="color:${C.low}">${f1(r.prod)}</b> <span style="color:${C.sub}">/ ${r.target}</span>${sub(gap(r) + " vs target")}`, "center", "white-space:nowrap")}
 ${td(`<b>${fInt(r.pkdw)}</b>${sub(`${fInt(r.spkdw)} station + ${fInt(r.tpkdw)} training${r.kpkdw ? " + " + fInt(r.kpkdw) + " kiosk" : ""}`)}`, "right", "white-space:nowrap")}
@@ -108,7 +111,7 @@ ${highTable}
 export function mailText(a) {
   const L = a.flagged, H = highOf(a);
   const withForm = !!formLink("", "");
-  const low = L.map((r, i) => `${i + 1}. ${a.multi ? dShortEN(r.date) + " | " : ""}${regionName(r.region)} | ${r.cinema}\n   ${r.warn}x this week · Prod ${f1(r.prod)} vs target ${r.target} (${gap(r)}) · DW ${dwTxt(r)} hrs · Admits ${fInt(r.admits)} · Total MH ${fInt(r.mh)}${withForm ? `\n   Fill in reason: ${formLink(r.cinema, r.date, r.code)}` : ""}`);
+  const low = L.map((r, i) => `${i + 1}. ${a.multi ? dShortEN(r.date) + " | " : ""}${regionName(r.region)} | ${r.cinema}\n   ${r.warn}x this week · Prod ${f1(r.prod)} vs target ${r.target} (${gap(r)}) · DW ${dwTxt(r)} hrs · Admits ${fInt(r.admits)} · Total MH ${fInt(r.mh)}${trainNote(r) ? `\n   Note: ${trainNote(r)}` : ""}${withForm ? `\n   Fill in reason: ${formLink(r.cinema, r.date, r.code)}` : ""}`);
   const high = H.map((r, i) => `${i + 1}. ${a.multi ? dShortEN(r.date) + " | " : ""}${regionName(r.region)} | ${r.cinema}\n   Prod ${f1(r.prod)} vs target ${r.target} (${pct(r.overPct)}) · Admits ${fInt(r.admits)} · Total MH ${fInt(r.mh)} · DW ${fInt(r.pkdw)} hrs`);
   const share = formShare();
   const qrTxt = withForm && share.url && L.length ? `\nOr open ${share.url} and choose your cinema and the alert date.\n` : "";

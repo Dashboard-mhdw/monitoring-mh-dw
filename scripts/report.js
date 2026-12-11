@@ -31,7 +31,7 @@ const a = C.prodAlerts(getMonth, date, cfg);
 if(a){
   flagList = a.flagged.map(r => r.cinema).sort();
   out.push(`Productivity Alert ${date}: ${a.flagged.length} site`);
-  a.flagged.forEach(r => out.push(`- ${r.region} ${r.cinema}: ${r.warn}x minggu ini, prod ${(Math.round(r.prod*10)/10).toFixed(1)} vs target ${r.target}, DW ${r.pkdw} jam`));
+  a.flagged.forEach(r => out.push(`- ${r.region} ${r.cinema}: ${r.warn}x minggu ini, prod ${(Math.round(r.prod*10)/10).toFixed(1)} vs target ${r.target}, DW ${r.pkdw} jam${r.tpkdw > 0 ? (r.tpkdw >= r.pkdw ? " (note: seluruhnya Training PKDW)" : ` (note: termasuk Training PKDW ${r.tpkdw} jam)`) : ""}`));
   highList = a.high.map(r => r.cinema);
   out.push(`Di atas target (top ${a.highTop}) ${date}: ${a.high.length} site`);
   a.high.forEach((r, i) => out.push(`${i+1}. ${r.region} ${r.cinema}: prod ${(Math.round(r.prod*10)/10).toFixed(1)} vs target ${r.target} (+${Math.round(r.overPct*100)}%), DW ${r.pkdw} jam`));

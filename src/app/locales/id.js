@@ -90,6 +90,7 @@ export default {
   "alert.unmatched": "{n} jawaban form tidak cocok dengan site/tanggal", "alert.unmatchedSub": "Cek nama cinema atau tanggal yang dipilih CM di Sheet jawaban: {list}",
   "alert.colWarn": "Warning minggu ini", "alert.colDw": "Jam DW (Station + Training)",
   "alert.tipWarn": "Warning: {list}", "alert.tipNone": "Tidak ada warning minggu ini (Rabu–Selasa)",
+  "alert.training": "{n} site ter-flag memakai Training PKDW", "alert.trainingSub": "{list} jam. Jam DW-nya termasuk Training PKDW, bukan Station PKDW saja. Site tetap ter-flag, tapi dicatat sebagai training.", "alert.trainingAll": "Semua Training PKDW", "alert.trainingTag": "Training PKDW {n} jam",
   "alert.admitsEmpty": "Admits kosong", "alert.warnN": "{n}× minggu ini",
   "alert.onTarget": "Sesuai target", "alert.noDw": "Tanpa DW", "alert.noneFlagged": "Tidak ada site yang ter-flag di tanggal ini.",
   "alert.preview": "Pratinjau email", "alert.previewNote": "Email selalu dalam bahasa Inggris karena dikirim ke Regional Manager dan cinema.",

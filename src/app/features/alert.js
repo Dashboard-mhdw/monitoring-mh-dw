@@ -77,6 +77,9 @@ export default {
     if (unm.length) caveats.push([t("alert.unmatched", {n: unm.length}), t("alert.unmatchedSub", {list: unm.map(x => `${esc(x.formCinema)} (${x.date ? dateShort(x.date) : "?"})`).join(", ")})]);
     const missAdm = F.filter(r => r.admitsMissing);
     if (missAdm.length) caveats.push([t("alert.admits", {n: missAdm.length}), t("alert.admitsSub", {list: missAdm.map(r => esc(r.cinema)).join(", ")})]);
+    // Flagged sites whose DW hours include Training PKDW: still flagged, but noted so the reader knows part of the DW was training, not station.
+    const trn = F.filter(r => r.tpkdw > 0);
+    if (trn.length) caveats.push([t("alert.training", {n: new Set(trn.map(r => r.code)).size}), t("alert.trainingSub", {list: trn.map(r => `${esc(r.cinema)} (${fmt(r.tpkdw)}${M ? " · " + dateShort(r.date) : ""})`).join(", ")})]);
 
     c.innerHTML = header(title, `${rangeLabel} · ${t("alert.sub", {tol: a.tolerance})}`,
         tools + btn(t("common.downloadExcel"), {act: "alert-xlsx", icon: ICON.down}) + btn(t("alert.copyMail"), {id: "copyMail", filled: true, icon: ICON.copy})) +
@@ -95,7 +98,7 @@ export default {
       <div class="table-wrap"><table>
         <thead><tr>${M ? `<th>${t("x.date")}</th>` : ""}<th>Region</th><th>Cinema</th><th class="r">${t("alert.colWarn")}</th><th class="r">Productivity</th><th class="r">Target</th><th class="r">${t("alert.colDw")}</th><th class="r">Admits</th><th class="r">Total MH</th><th>Status</th><th>${t("alert.colReason")}</th></tr></thead>
         <tbody>${list.map(r => `<tr class="click" data-site="${r.code}" data-month="${r.date.slice(0, 7)}" data-tip="${esc(r.cinema)}|${r.warn ? t("alert.tipWarn", {list: r.warnDates.map(d => d.slice(8) + "/" + d.slice(5, 7)).join(", ")}) : t("alert.tipNone")}">
-          ${M ? `<td style="white-space:nowrap">${dateShort(r.date)}</td>` : ""}<td>${esc(r.region)}</td><td class="site"><b>${esc(r.cinema)}</b>${r.admitsMissing ? tag(t("alert.admitsEmpty"), "orange") : ""}</td>
+          ${M ? `<td style="white-space:nowrap">${dateShort(r.date)}</td>` : ""}<td>${esc(r.region)}</td><td class="site"><b>${esc(r.cinema)}</b>${r.admitsMissing ? tag(t("alert.admitsEmpty"), "orange") : ""}${r.flag && r.tpkdw > 0 ? " " + tag(r.tpkdw >= r.pkdw ? t("alert.trainingAll") : t("alert.trainingTag", {n: fmt(r.tpkdw)}), "blue") : ""}</td>
           <td class="r">${r.warn ? tag(t("alert.warnN", {n: r.warn}), r.warn >= 5 ? "red" : "orange") : `<span class="muted">0</span>`}</td>
           <td class="r" style="${r.prod != null && r.prod < r.target - a.tolerance ? "color:var(--orange-text);font-weight:600" : r.aboveTarget ? "color:var(--indigo);font-weight:600" : ""}">${f1(r.prod)}${r.aboveTarget && r.overPct != null ? ` <span class="muted" style="font-weight:400">(+${Math.round(r.overPct * 100)}%)</span>` : ""}</td>
           <td class="r">${r.target}${r.hasTarget ? "" : "*"}</td><td class="r">${r.pkdw ? dwTxt(r) : `<span class="muted">0</span>`}</td>

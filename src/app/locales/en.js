@@ -90,6 +90,7 @@ export default {
   "alert.unmatched": "{n} form answers match no site or date", "alert.unmatchedSub": "Check the cinema or date the CM picked in the response Sheet: {list}",
   "alert.colWarn": "Warnings this week", "alert.colDw": "DW hours (Station + Training)",
   "alert.tipWarn": "Warnings: {list}", "alert.tipNone": "No warnings this week (Wed–Tue)",
+  "alert.training": "{n} flagged sites used Training PKDW", "alert.trainingSub": "{list} hrs. Their DW hours include Training PKDW, not only Station PKDW. They stay flagged, but are noted as training.", "alert.trainingAll": "All Training PKDW", "alert.trainingTag": "Training PKDW {n} hrs",
   "alert.admitsEmpty": "Admits empty", "alert.warnN": "{n}× this week",
   "alert.onTarget": "On target", "alert.noDw": "No DW", "alert.noneFlagged": "No sites flagged on this date.",
   "alert.preview": "Email preview", "alert.previewNote": "The email is always in English because it goes to Regional Managers and cinemas.",
